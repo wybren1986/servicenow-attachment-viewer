@@ -380,7 +380,8 @@ body {
 		overflow: hidden;
 	}
 
-	&:has(.av-preview.-docx) {
+	&:has(.av-preview.-docx),
+	&:has(.av-preview.-pptx) {
 		padding: 0;
 	}
 
@@ -444,6 +445,16 @@ body {
 				box-shadow: 0 .125rem .25rem 0 RGB(56, 56, 56, var(--now-opacity--less, .25)) !important;
 			}
 		}
+	}
+
+	// PPTX — rendered by @file-viewer/pptx
+	&.-pptx {
+		width: 100%;
+		height: 100%;
+		background: rgb(var(--now-color--neutral-2, 244, 245, 247)) !important;
+		box-shadow: none;
+		border-radius: 0;
+		overflow: auto;
 	}
 
 	// Excel — full width, fit in viewport

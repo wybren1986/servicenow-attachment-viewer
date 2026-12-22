@@ -34,6 +34,8 @@ const getRenderAsync = () => {
 	return _renderAsync;
 };
 
+import { renderLegacyDoc, renderPptx } from './office-preview';
+
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 const formatDate = (dateStr) => {
@@ -58,7 +60,7 @@ const getCategory = (ext) => {
 	if (ext === 'pdf')  return 'pdf';
 	if (ext === 'msg')  return 'msg';
 	if (['xls', 'xlsx'].includes(ext)) return 'excel';
-	if (['ppt', 'pptx'].includes(ext)) return 'ppt';
+	if (['pptx', 'pptm', 'ppsx', 'potx'].includes(ext)) return 'ppt';
 	if (['doc', 'docx', 'docm'].includes(ext)) return 'word';
 	if (IMAGE_TYPES.includes(ext))     return 'image';
 	if (TEXT_TYPES.includes(ext))      return 'text';
@@ -272,7 +274,7 @@ const buildExcelSheets = (buf) => {
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-const PREVIEW_CATS = ['pdf', 'word', 'excel', 'msg', 'text'];
+const PREVIEW_CATS = ['pdf', 'word', 'ppt', 'excel', 'msg', 'text'];
 
 const mapAttachment = (item) => ({
 	sys_id: item.sys_id,
@@ -301,7 +303,7 @@ const processPreviewBlob = (blob, cat, updateState) => {
 		return;
 	}
 	blob.arrayBuffer().then(buf => {
-		if (cat === 'word') {
+		if (cat === 'word' || cat === 'ppt') {
 			updateState({ docxData: buf, previewLoading: false, pendingPreviewId: null });
 		} else if (cat === 'excel') {
 			updateState({
@@ -355,6 +357,33 @@ const renderPreview = (attachment, state, dispatch) => {
 			<div className="av-preview -pdf">
 				<object data={blobUrl} type="application/pdf" aria-label={file_name} />
 			</div>
+		);
+	}
+
+	if (cat === 'ppt' && state.docxData) {
+		return (
+			<div key={'pptx-' + sys_id} className="av-preview -pptx"
+				hook-insert={(vnode) => {
+					renderPptx(state.docxData, vnode.elm).then(v => { vnode.elm._pptxViewer = v; }).catch(err => {
+						console.warn('[AV] pptx preview failed', err);
+						vnode.elm.innerHTML = '<div class="av-chart-notice">Preview not available. Download to view.</div>';
+					});
+				}}
+				hook-destroy={(vnode) => { try { vnode.elm._pptxViewer && vnode.elm._pptxViewer.destroy(); } catch (e) { /* ignore */ } }}
+			/>
+		);
+	}
+
+	if (cat === 'word' && state.docxData && file_type === 'doc') {
+		return (
+			<div key={'doc-' + sys_id} className="av-preview -docx"
+				hook-insert={(vnode) => {
+					renderLegacyDoc(state.docxData, vnode.elm).catch(err => {
+						console.warn('[AV] doc preview failed', err);
+						vnode.elm.innerHTML = '<div class="av-chart-notice">Preview not available. Download to view.</div>';
+					});
+				}}
+			/>
 		);
 	}
 

@@ -11,6 +11,8 @@ All file rendering happens client-side in the browser — no server-side process
 ### File Preview
 - **PDF** — full embedded viewer
 - **Word (.docx)** — rendered with original styling, fonts, and page layout via docx-preview
+- **Word (.doc)** — legacy Word files via @file-viewer/doc (MIT)
+- **PowerPoint (.pptx/.pptm/.ppsx/.potx)** — slides via @file-viewer/pptx (Apache-2.0), fully offline; the parsing Worker is embedded (`npm run embed-worker` after updating that package). Old binary `.ppt` is not supported
 - **Excel (.xlsx/.xls)** — styled tables with cell colors, fonts, and sheet tabs
 - **Email (.msg)** — header (from/to/subject) with HTML body and inline images
 - **Images** — jpg, jpeg, png, gif, svg, webp, bmp
