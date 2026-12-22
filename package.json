@@ -1,12 +1,12 @@
 {
-  "name": "@sofiebv/attachment-viewer",
+  "name": "@mivd/attachment-viewer",
   "version": "0.0.1",
   "private": false,
   "description": "A component to view attachments",
   "keywords": [
     "ServiceNow",
     "Next Experience UI Component",
-    "@sofiebv/attachment-viewer"
+    "@mivd/attachment-viewer"
   ],
   "readme": "./README.md",
   "engines": {
@@ -39,6 +39,7 @@
     "sass": "1.53.0"
   },
   "scripts": {
-    "embed-worker": "node scripts/embed-pptx-worker.js"
+    "embed-worker": "node scripts/embed-pptx-worker.js",
+    "postinstall": "node scripts/patch-file-viewer.js"
   }
 }

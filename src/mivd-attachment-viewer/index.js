@@ -35,6 +35,7 @@ const getRenderAsync = () => {
 };
 
 import { renderLegacyDoc, renderPptx } from './office-preview';
+import { ZOOM_MIN, ZOOM_MAX, ZOOM_STEP, setZoom, watchZoom, unwatchZoom } from './zoom';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -352,6 +353,8 @@ const renderPreview = (attachment, state, dispatch) => {
 		);
 	}
 
+	const onScale = scale => dispatch(() => ({ type: 'ZOOM_SCALE', payload: scale }));
+
 	if (cat === 'pdf' && blobUrl) {
 		return (
 			<div className="av-preview -pdf">
@@ -364,12 +367,16 @@ const renderPreview = (attachment, state, dispatch) => {
 		return (
 			<div key={'pptx-' + sys_id} className="av-preview -pptx"
 				hook-insert={(vnode) => {
-					renderPptx(state.docxData, vnode.elm).then(v => { vnode.elm._pptxViewer = v; }).catch(err => {
+					renderPptx(state.docxData, vnode.elm).then(v => {
+						vnode.elm._pptxViewer = v;
+						watchZoom(vnode.elm, state.docZoom ?? null, onScale);
+					}).catch(err => {
 						console.warn('[AV] pptx preview failed', err);
 						vnode.elm.innerHTML = '<div class="av-chart-notice">Preview not available. Download to view.</div>';
 					});
 				}}
-				hook-destroy={(vnode) => { try { vnode.elm._pptxViewer && vnode.elm._pptxViewer.destroy(); } catch (e) { /* ignore */ } }}
+				hook-update={(_, vnode) => setZoom(vnode.elm, state.docZoom ?? null)}
+				hook-destroy={(vnode) => { unwatchZoom(vnode.elm); try { vnode.elm._pptxViewer && vnode.elm._pptxViewer.destroy(); } catch (e) { /* ignore */ } }}
 			/>
 		);
 	}
@@ -378,11 +385,13 @@ const renderPreview = (attachment, state, dispatch) => {
 		return (
 			<div key={'doc-' + sys_id} className="av-preview -docx"
 				hook-insert={(vnode) => {
-					renderLegacyDoc(state.docxData, vnode.elm).catch(err => {
+					renderLegacyDoc(state.docxData, vnode.elm).then(() => watchZoom(vnode.elm, state.docZoom ?? null, onScale)).catch(err => {
 						console.warn('[AV] doc preview failed', err);
 						vnode.elm.innerHTML = '<div class="av-chart-notice">Preview not available. Download to view.</div>';
 					});
 				}}
+				hook-update={(_, vnode) => setZoom(vnode.elm, state.docZoom ?? null)}
+				hook-destroy={(vnode) => unwatchZoom(vnode.elm)}
 			/>
 		);
 	}
@@ -403,9 +412,11 @@ const renderPreview = (attachment, state, dispatch) => {
 							renderHeaders: true,
 							renderFooters: true,
 							renderFootnotes: true
-						});
+						}).then(() => watchZoom(vnode.elm, state.docZoom ?? null, onScale));
 					}).catch(() => {});
 				}}
+				hook-update={(_, vnode) => setZoom(vnode.elm, state.docZoom ?? null)}
+				hook-destroy={(vnode) => unwatchZoom(vnode.elm)}
 			/>
 		);
 	}
@@ -563,7 +574,7 @@ const view = (state, { dispatch }) => {
 								<div className="av-header-title">
 									<div className="av-file-icon">{fileIcon(selected.file_type)}</div>
 									<div>
-										<div className="av-header-filename">{selected.file_name}</div>
+										<div className="av-header-filename" title={selected.file_name}>{selected.file_name}</div>
 										<div className="av-header-meta">{formatSize(selected.size_bytes)}</div>
 									</div>
 								</div>
@@ -574,6 +585,7 @@ const view = (state, { dispatch }) => {
 								</div>
 							</div>
 						)}
+						{renderZoomBar(selected, state, dispatch)}
 						<div className="av-content">
 							{renderPreview(selected, state, dispatch)}
 						</div>
@@ -791,7 +803,7 @@ const view = (state, { dispatch }) => {
 							<div className="av-header-title">
 								<div className="av-file-icon">{fileIcon(selected.file_type)}</div>
 								<div>
-									<div className="av-header-filename">{selected.file_name}</div>
+									<div className="av-header-filename" title={selected.file_name}>{selected.file_name}</div>
 									<div className="av-header-meta">{formatSize(selected.size_bytes)}</div>
 								</div>
 							</div>
@@ -815,6 +827,7 @@ const view = (state, { dispatch }) => {
 						)}
 					</div>
 				)}
+				{renderZoomBar(selected, state, dispatch)}
 				<div className="av-content">
 					{renderPreview(selected, state, dispatch)}
 				</div>
@@ -823,9 +836,48 @@ const view = (state, { dispatch }) => {
 	);
 };
 
+// Zoom toolbar under the file header, for previews we render ourselves (not PDF).
+const renderZoomBar = (selected, state, dispatch) => {
+	const cat = getCategory(selected.file_type);
+	if ((cat !== 'word' && cat !== 'ppt') || !state.docxData) return null;
+	const step = payload => dispatch(() => ({ type: 'ZOOM_STEP', payload }));
+	const set = payload => dispatch(() => ({ type: 'ZOOM_SET', payload }));
+	return (
+		<div className="av-zoom">
+			<span className="av-icon-wrap" onclick={() => step(-1)}>
+				<now-button-iconic icon="minus-outline" variant="tertiary" size="sm" tooltipContent="Zoom out" />
+			</span>
+			<span className="av-zoom-value">{state.shownScale ? Math.round(state.shownScale * 100) + '%' : ''}</span>
+			<span className="av-icon-wrap" onclick={() => step(1)}>
+				<now-button-iconic icon="plus-outline" variant="tertiary" size="sm" tooltipContent="Zoom in" />
+			</span>
+			<button type="button" className={'av-zoom-button' + (state.docZoom == null ? ' -active' : '')}
+				aria-pressed={String(state.docZoom == null)} onclick={() => set(null)}>Fit</button>
+			<button type="button" className={'av-zoom-button' + (state.docZoom === 1 ? ' -active' : '')}
+				aria-pressed={String(state.docZoom === 1)} onclick={() => set(1)}>100%</button>
+		</div>
+	);
+};
+
 // ─── Action Handlers ────────────────────────────────────────────────────────
 
 const actionHandlers = {
+	// ─── Zoom ───────────────────────────────────────────────────────────────
+	'ZOOM_STEP': ({ action, host, updateState }) => {
+		const elm = host.shadowRoot.querySelector('.av-preview.-docx, .av-preview.-pptx');
+		if (!elm) return;
+		const next = (elm._avScale || 1) + action.payload * ZOOM_STEP;
+		updateState({ docZoom: Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next)) * 100) / 100 });
+	},
+
+	'ZOOM_SET': ({ action, updateState }) => {
+		updateState({ docZoom: action.payload });
+	},
+
+	'ZOOM_SCALE': ({ action, state, updateState }) => {
+		if (action.payload !== state.shownScale) updateState({ shownScale: action.payload });
+	},
+
 	// ─── Lifecycle ──────────────────────────────────────────────────────────
 	[COMPONENT_BOOTSTRAPPED]: ({ host, dispatch, properties }) => {
 		if (properties.sysid) {
@@ -906,7 +958,7 @@ const actionHandlers = {
 			selectedId: selected ? selected.sys_id : null,
 			loading: false,
 			blobUrl: null, previewText: null, previewHtml: null,
-			previewSheets: null, docxData: null, activeSheet: 0,
+			previewSheets: null, docxData: null, activeSheet: 0, docZoom: null, shownScale: null,
 			_keepSelectedId: null
 		});
 		if (selected && PREVIEW_CATS.includes(getCategory(selected.file_type))) {
@@ -928,7 +980,7 @@ const actionHandlers = {
 		updateState({
 			selectedId: sys_id,
 			blobUrl: null, previewText: null, previewHtml: null,
-			previewSheets: null, docxData: null, activeSheet: 0
+			previewSheets: null, docxData: null, activeSheet: 0, docZoom: null, shownScale: null
 		});
 		if (PREVIEW_CATS.includes(cat)) {
 			dispatch('PREVIEW_DOWNLOAD', { sys_id, cat });
@@ -1196,7 +1248,7 @@ const actionHandlers = {
 
 // ─── Register ───────────────────────────────────────────────────────────────
 
-createCustomElement('sofbv-attachment-viewer', {
+createCustomElement('mivd-attachment-viewer', {
 	renderer: { type: snabbdom },
 	view,
 	styles,

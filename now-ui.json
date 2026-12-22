@@ -1,6 +1,6 @@
 {
   "components": {
-    "sofbv-attachment-viewer": {
+    "mivd-attachment-viewer": {
       "innerComponents": [
         "@servicenow/now-button"
       ],
@@ -48,5 +48,5 @@
       ]
     }
   },
-  "scopeName": "x_sofbv_sofiebv_0"
+  "scopeName": "x_mivd_att_viewer"
 }

@@ -1,1 +1,1 @@
-import './sofbv-attachment-viewer';
+import './mivd-attachment-viewer';

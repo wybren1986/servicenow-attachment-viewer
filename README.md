@@ -98,7 +98,7 @@ snc ui-component deploy --instance https://your-instance.service-now.com
 ## Architecture
 
 ```
-src/sofbv-attachment-viewer/
+src/mivd-attachment-viewer/
   index.js        — component logic, preview rendering, API calls
   styles.scss     — all styling with ServiceNow design tokens
 example/

@@ -242,6 +242,7 @@ body {
 .av-header {
 	display: flex;
 	align-items: center;
+	gap: $now-global-space--sm;
 	justify-content: space-between;
 	padding: 0 $now-global-space--xl;
 	background-color: rgb(var(--now-color--neutral-0, 255, 255, 255));
@@ -252,13 +253,21 @@ body {
 	display: flex;
 	align-items: center;
 	gap: $now-global-space--sm;
+	flex: 1;
 	min-width: 0;
+
+	// Text column: let a long file name shrink instead of pushing the buttons away
+	> div:last-child {
+		min-width: 0;
+	}
 }
 
 .av-header-filename {
 	font-size: 1rem;
 	font-weight: 600;
-	word-break: break-word;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	color: rgb(var(--now-color--neutral-18, 29, 29, 29));
 }
 
@@ -276,6 +285,46 @@ body {
 }
 
 // ─── RENAME INPUT ────────────────────────────────────────────────────────────
+
+.av-zoom {
+	display: flex;
+	flex-shrink: 0;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: $now-global-space--xs;
+	padding: $now-global-space--xs $now-global-space--sm;
+	background-color: rgb(var(--now-color--neutral-0, 255, 255, 255));
+	border-bottom: 1px solid rgb(var(--now-color--neutral-5, 214, 214, 216));
+}
+
+.av-zoom-value {
+	min-width: 3rem;
+	text-align: center;
+	font-size: 0.875rem;
+	color: rgb(var(--now-color--neutral-18, 29, 29, 29));
+}
+
+.av-zoom-button {
+	height: 2rem;
+	padding: 0 $now-global-space--md;
+	background: rgb(var(--now-color--neutral-0, 255, 255, 255));
+	border: 1px solid rgb(var(--now-color--neutral-7, 180, 182, 190));
+	border-radius: var(--now-button--border-radius, .25rem);
+	cursor: pointer;
+	font: inherit;
+	font-size: 0.875rem;
+	color: rgb(var(--now-color--neutral-18, 29, 29, 29));
+
+	&:hover {
+		background: rgb(var(--now-color--neutral-2, 244, 245, 247));
+	}
+
+	&.-active {
+		background: rgb(var(--now-color--neutral-3, 236, 237, 240));
+		font-weight: 600;
+	}
+}
 
 .av-header-edit {
 	display: flex;
@@ -436,6 +485,9 @@ body {
 
 		.av-docx-container-wrapper {
 			background: rgb(var(--now-color--neutral-2, 244, 245, 247)) !important;
+			// Centred without clipping the left side when zoomed wider than the column
+			width: fit-content;
+			margin: 0 auto;
 
 			> section.av-docx-container {
 				--docx-minorHAnsi-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;

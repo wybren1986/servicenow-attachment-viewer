@@ -9,7 +9,7 @@
         <version>5.1.0.1</version>
     </parent>
 
-    <artifactId>@sofiebv/attachment-viewer</artifactId>
+    <artifactId>@mivd/attachment-viewer</artifactId>
     <description>A component to view attachments</description>
     <version>0.0.2-SNAPSHOT</version>
     <packaging>pom</packaging>
@@ -20,7 +20,7 @@
     </scm>
 
     <properties>
-        <plugin.dir>com.sofiebv_attachment_viewer</plugin.dir>
+        <plugin.dir>com.mivd_attachment_viewer</plugin.dir>
         <sauce.tunnelId>${user.name}@localhost</sauce.tunnelId>
         <jenkins.credentials.saucelabs>tectonic-sauce-credentials</jenkins.credentials.saucelabs>
         <node.verify_cmd>run verify --if-present</node.verify_cmd>
